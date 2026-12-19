@@ -1,6 +1,6 @@
 # CPU Performance Tune (`install-cpu-performance-tune.sh`)
 
-Installs a `systemd` oneshot service and helper script for the **Dell G15 5510** on Linux to unlock CPU frequency scaling, disable BD PROCHOT throttling, raise/disable the MMIO RAPL sustained power cap (>45 W), and apply the `performance` platform thermal profile on boot and resume from sleep.
+Installs a `systemd` oneshot service and helper script for the **Dell G15 5510** on Linux to unlock CPU frequency scaling, disable BD PROCHOT throttling, raise the MSR/MMIO RAPL sustained PL1 limit to 135 W (and disable the MMIO RAPL cap), and apply the `performance` platform thermal profile on boot and resume from sleep.
 
 ## What It Does
 
@@ -17,7 +17,7 @@ On each boot or resume, `/usr/local/sbin/cpu-performance-tune.sh` applies the fo
    - `energy_performance_preference`: `performance`
    - `scaling_min_freq`: `800000` kHz (800 MHz)
    - `scaling_max_freq`: `5000000` kHz (5.0 GHz)
-3. **MMIO RAPL Power Limit:** Sets `/sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/constraint_0_power_limit_uw` to `90000000` (90 W) and disables the MMIO RAPL constraint (`enabled=0`) so sustained CPU power is not capped at 45 W.
+3. **MSR & MMIO RAPL Power Limits:** Raises sustained PL1 to `135000000` (135 W) on both MSR RAPL (`/sys/class/powercap/intel-rapl/intel-rapl:0/constraint_0_power_limit_uw`) and MMIO RAPL (`/sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/constraint_0_power_limit_uw`), and disables the MMIO RAPL constraint (`enabled=0`) so sustained CPU power is not capped at 45 W.
 4. **Platform Thermal Profile:** Writes `performance` to all `/sys/class/platform-profile/*/profile` interfaces (e.g., `alienware-wmi`, `dell-pc`).
 5. **Automatic EC/BIOS Fan Control:** Resets manual fan overrides (`fan*_boost=0` on `alienware_wmi`, `pwm*_enable=2` on `dell_smm`) so the EC/BIOS manages fan curves automatically under the `performance` profile.
 
@@ -49,7 +49,7 @@ Default tuning values are defined near the top of [`install-cpu-performance-tune
 | `MAX_PERF_PCT` | `100` | `intel_pstate` maximum performance (%) |
 | `GOVERNOR` | `performance` | CPU `scaling_governor` |
 | `EPP` | `performance` | `energy_performance_preference` |
-| `RAPL_PL1_UW` | `90000000` | MMIO RAPL PL1 limit (µW) |
+| `RAPL_PL1_UW` | `135000000` | MSR & MMIO RAPL PL1 limit (µW) |
 | `PLATFORM_PROFILE` | `performance` | Platform thermal profile |
 
 Edit these variables and re-run `./install-cpu-performance-tune.sh` to apply changes.

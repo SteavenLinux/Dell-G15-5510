@@ -14,7 +14,7 @@ MIN_PERF_PCT="16"
 MAX_PERF_PCT="100"
 GOVERNOR="performance"
 EPP="performance"
-RAPL_PL1_UW="90000000"
+RAPL_PL1_UW="135000000"
 PLATFORM_PROFILE="performance"
 
 cat > "${HELPER_PATH}" <<EOF
@@ -46,7 +46,12 @@ for d in /sys/devices/system/cpu/cpufreq/policy*; do
     [[ -w "\$d/scaling_min_freq" ]] && echo "${MIN_FREQ_KHZ}" > "\$d/scaling_min_freq" || true
 done
 
-# Allow >45W sustained power by raising/disabling MMIO RAPL PL1 cap
+# Raise sustained PL1 to 135W on MSR RAPL and disable/raise MMIO RAPL PL1 cap
+RAPL_MSR_DIR="/sys/class/powercap/intel-rapl/intel-rapl:0"
+if [[ -d "\${RAPL_MSR_DIR}" ]]; then
+    [[ -w "\${RAPL_MSR_DIR}/constraint_0_power_limit_uw" ]] && echo "${RAPL_PL1_UW}" > "\${RAPL_MSR_DIR}/constraint_0_power_limit_uw" || true
+fi
+
 RAPL_MMIO_DIR="/sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0"
 if [[ -d "\${RAPL_MMIO_DIR}" ]]; then
     [[ -w "\${RAPL_MMIO_DIR}/constraint_0_power_limit_uw" ]] && echo "${RAPL_PL1_UW}" > "\${RAPL_MMIO_DIR}/constraint_0_power_limit_uw" || true
@@ -104,6 +109,7 @@ echo "min_perf_pct: $(cat /sys/devices/system/cpu/intel_pstate/min_perf_pct)"
 echo "max_perf_pct: $(cat /sys/devices/system/cpu/intel_pstate/max_perf_pct)"
 echo "cpu0 scaling_min_freq: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq)"
 echo "cpu0 scaling_max_freq: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq)"
+echo "rapl-msr pl1_uw: $(cat /sys/class/powercap/intel-rapl/intel-rapl:0/constraint_0_power_limit_uw 2>/dev/null || echo N/A)"
 echo "rapl-mmio enabled: $(cat /sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/enabled 2>/dev/null || echo N/A)"
 echo "rapl-mmio pl1_uw: $(cat /sys/class/powercap/intel-rapl-mmio/intel-rapl-mmio:0/constraint_0_power_limit_uw 2>/dev/null || echo N/A)"
 for p in /sys/class/platform-profile/*/profile; do
